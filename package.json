@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"esbuild remote.js --bundle --format=iife --outfile=app/src/main/assets/remote.js"},"dependencies":{"irtxrx":"latest"},"devDependencies":{"esbuild":"^0.25.0"}}
