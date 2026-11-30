@@ -55,6 +55,24 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public String carrierRanges() {
+        try {
+            if (!available()) return "null";
+
+            JSONArray result = new JSONArray();
+            ConsumerIrManager.CarrierFrequencyRange[] ranges = ir.getCarrierFrequencies();
+            if (ranges != null) {
+                for (ConsumerIrManager.CarrierFrequencyRange range : ranges) {
+                    result.put(new JSONArray().put(range.getMinFrequency()).put(range.getMaxFrequency()));
+                }
+            }
+            return result.toString();
+        } catch (RuntimeException error) {
+            return "null";
+        }
+    }
+
+    @JavascriptInterface
     public String send(int hz, String json) {
         try {
             if (!available()) return "IR emitter unavailable.";

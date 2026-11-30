@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makeFrame, profiles } from './protocols.js';
+import { makeFrame, profiles, sweepCarriers } from './protocols.js';
 
 const settings = { temp: 24, mode: 'Cool', fan: 'Auto', swing: 'Off' };
 const time = new Date(2026, 0, 1, 12, 34);
@@ -67,4 +67,10 @@ test('alternate 112-bit test replays the published on/off bytes with the tuned p
   assert.deepEqual(on.pattern.slice(0, 10), [3370, 1365, 580, 1003, 580, 1003, 580, 1003, 580, 250]);
   assert.equal(on.pattern.length, 227);
   assert.equal(on.pattern.at(-1), 600);
+});
+
+test('carrier sweep filters a 500 Hz grid by the reported ranges', () => {
+  assert.equal(sweepCarriers([]).length, 13);
+  assert.deepEqual(sweepCarriers([[36600, 37500], [38000, 38000]]), [37000, 37500, 38000]);
+  assert.deepEqual(sweepCarriers([[43000, 50000]]), []);
 });

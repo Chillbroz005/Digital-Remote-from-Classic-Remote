@@ -58,6 +58,16 @@ export const profiles = {
 
 export const carrierHz = 38000;
 
+export function sweepCarriers(ranges) {
+  const frequencies = [];
+  for (let hz = 36000; hz <= 42000; hz += 500) {
+    if (!ranges.length || ranges.some(([min, max]) => hz >= min && hz <= max)) {
+      frequencies.push(hz);
+    }
+  }
+  return frequencies;
+}
+
 export function makeFrame(profile, settings, action, date = new Date()) {
   const state = {
     temp: settings.temp,

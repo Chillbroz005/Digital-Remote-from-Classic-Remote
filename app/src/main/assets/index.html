@@ -31,6 +31,20 @@
   <p id="status" role="status">Loading remote controls…</p>
 
   <section>
+    <h2>Carrier finder</h2>
+    <p>Start with the AC off. The sweep sends the selected profile’s power-on frame every two seconds. Tap Stop when the AC beeps or turns on.</p>
+    <label>Magicool profile <select id="sweepProfile"></select></label>
+    <label>Candidate carrier <select id="sweepCarrier"></select></label>
+    <div class="buttons">
+      <button id="startSweep" type="button">Start sweep</button>
+      <button id="stopSweep" type="button" disabled>Stop</button>
+      <button id="retryCarrier" type="button">Test selected carrier</button>
+      <button id="useCarrier" type="button">Use for remote controls</button>
+    </div>
+    <small>Turn the AC off with its original remote before retrying a candidate.</small>
+  </section>
+
+  <section>
     <h2>Protocol tests</h2>
     <p>Start with the AC off. Confirm a response before selecting a profile for everyday use.</p>
     <div id="tests"></div>
@@ -39,6 +53,7 @@
   <section>
     <h2>Remote controls</h2>
     <label>Protocol <select id="profile"></select></label>
+    <p id="activeCarrier"></p>
     <div id="setPower" class="buttons">
       <button id="powerOn" type="button">Power on</button>
       <button id="powerOff" type="button">Power off</button>

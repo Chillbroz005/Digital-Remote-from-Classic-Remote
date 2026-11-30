@@ -1,4 +1,4 @@
-import { profiles, carrierHz, makeFrame } from './protocols.js';
+import { profiles, carrierHz, makeFrame, sweepCarriers } from './protocols.js';
 
 const $ = (id) => document.getElementById(id);
 const bridge = window.IR;
@@ -8,9 +8,10 @@ const settings = Object.fromEntries(Object.entries(profiles).map(([id, profile])
     onTimer: null, offTimer: null,
   },
 ]));
+const carrierOverrides = new Map();
 const currentId = () => $('profile').value;
 
-function transmit(id, state, action, label) {
+function transmit(id, state, action, label, hz = carrierOverrides.get(id) ?? carrierHz) {
   const profile = profiles[id];
   try {
     const { raw, pattern } = makeFrame(profile, state, action);
@@ -18,11 +19,11 @@ function transmit(id, state, action, label) {
     const duration = pattern.reduce((sum, pulse) => sum + pulse, 0);
     $('frame').textContent = [
       profile.label + ' / ' + label,
-      carrierHz + ' Hz · ' + pattern.length + ' durations · ' + (duration / 1000).toFixed(1) + ' ms',
+      hz + ' Hz · ' + pattern.length + ' durations · ' + (duration / 1000).toFixed(1) + ' ms',
       'Header ' + pattern[0] + ' / ' + pattern[1] + ' µs',
       hex,
     ].join('\n');
-    const error = bridge ? bridge.send(carrierHz, JSON.stringify(pattern)) : 'Android IR bridge unavailable';
+    const error = bridge ? bridge.send(hz, JSON.stringify(pattern)) : 'Android IR bridge unavailable';
     $('status').textContent = error || 'Android transmit returned successfully. Check the AC response.';
     return !error;
   } catch (error) {
@@ -44,6 +45,13 @@ function selectOptions(select, keys, value) {
   select.value = value;
 }
 
+function testState(profile, action) {
+  return {
+    temp: 24, mode: 'Cool', fan: 'Auto', swing: Object.keys(profile.swings)[0],
+    ...profile.testSettings?.[action],
+  };
+}
+
 for (const [id, profile] of Object.entries(profiles)) {
   $('profile').add(new Option(profile.label, id));
   const row = document.createElement('div');
@@ -53,11 +61,8 @@ for (const [id, profile] of Object.entries(profiles)) {
   buttons.className = 'buttons';
   row.append(heading, buttons);
   const test = (action, label) => {
-    const state = {
-      temp: 24, mode: 'Cool', fan: 'Auto', swing: Object.keys(profile.swings)[0],
-      ...profile.testSettings?.[action],
-    };
-    transmit(id, state, action, label);
+    stopSweep();
+    transmit(id, testState(profile, action), action, label);
   };
   if (profile.timer) {
     addButton(buttons, 'Test power toggle', () => test('Power', 'Power toggle'));
@@ -71,6 +76,7 @@ for (const [id, profile] of Object.entries(profiles)) {
 function render(resetTimerInputs = false) {
   const profile = profiles[currentId()];
   const state = settings[currentId()];
+  $('activeCarrier').textContent = 'Carrier: ' + (carrierOverrides.get(currentId()) ?? carrierHz) + ' Hz';
   $('temp').textContent = state.temp + ' °C';
   $('minus').disabled = state.temp <= profile.min;
   $('plus').disabled = state.temp >= profile.max;
@@ -91,6 +97,7 @@ function render(resetTimerInputs = false) {
 }
 
 function update(action, label, changes = {}) {
+  stopSweep();
   const id = currentId();
   const state = { ...settings[id], ...changes };
   if (transmit(id, state, action, label)) settings[id] = state;
@@ -119,7 +126,78 @@ for (const [kind, action] of [['on', 'OnTimer'], ['off', 'OffTimer']]) {
   };
 }
 
+for (const [id, profile] of Object.entries(profiles)) {
+  if (!profile.timer) $('sweepProfile').add(new Option(profile.label, id));
+}
+$('sweepProfile').value = 'magicool2193';
+const ranges = JSON.parse(bridge?.carrierRanges?.() ?? 'null');
+const candidates = ranges === null ? [] : sweepCarriers(ranges);
+for (const hz of candidates) $('sweepCarrier').add(new Option(hz + ' Hz', String(hz)));
+if (candidates.includes(carrierHz)) $('sweepCarrier').value = String(carrierHz);
+let sweepTimer = null;
+let sweeping = false;
+
+function setSweepControls() {
+  for (const id of ['startSweep', 'retryCarrier', 'useCarrier', 'sweepCarrier']) {
+    $(id).disabled = sweeping || !candidates.length;
+  }
+  $('sweepProfile').disabled = sweeping;
+  $('stopSweep').disabled = !sweeping;
+}
+
+function stopSweep(message) {
+  clearTimeout(sweepTimer);
+  sweepTimer = null;
+  sweeping = false;
+  setSweepControls();
+  if (message) $('status').textContent = message;
+}
+
+$('startSweep').onclick = () => {
+  const id = $('sweepProfile').value;
+  const state = testState(profiles[id], 'On');
+  let next = 0;
+  sweeping = true;
+  setSweepControls();
+
+  function sendNext() {
+    if (next === candidates.length) {
+      stopSweep('Sweep complete. Choose a frequency to retry if you saw a response.');
+      return;
+    }
+    const hz = candidates[next++];
+    $('sweepCarrier').value = String(hz);
+    if (!transmit(id, state, 'On', 'Carrier sweep', hz)) {
+      stopSweep();
+      return;
+    }
+    $('status').textContent = 'Sent ' + hz + ' Hz (' + next + '/' + candidates.length + '). Tap Stop if the AC responds.';
+    sweepTimer = setTimeout(sendNext, 2000);
+  }
+
+  sendNext();
+};
+$('stopSweep').onclick = () => stopSweep('Stopped after ' + $('sweepCarrier').value + ' Hz. Retry it to confirm.');
+$('retryCarrier').onclick = () => {
+  const id = $('sweepProfile').value;
+  transmit(id, testState(profiles[id], 'On'), 'On', 'Carrier retry', Number($('sweepCarrier').value));
+};
+$('useCarrier').onclick = () => {
+  const id = $('sweepProfile').value;
+  const hz = Number($('sweepCarrier').value);
+  carrierOverrides.set(id, hz);
+  $('profile').value = id;
+  render(true);
+  $('status').textContent = 'Remote controls set to ' + hz + ' Hz for this session.';
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && sweeping) stopSweep('Sweep stopped when the app moved to the background.');
+});
+setSweepControls();
+
 $('hardware').textContent = bridge ? bridge.diagnostics() : 'Android IR bridge unavailable';
 render();
 
-$('status').textContent = 'Ready. Point the phone at the AC and try one test at a time.';
+$('status').textContent = candidates.length
+  ? 'Ready. Point the phone at the AC and try one test at a time.'
+  : 'Carrier sweep unavailable. Check Android IR support and the reported carrier ranges.';

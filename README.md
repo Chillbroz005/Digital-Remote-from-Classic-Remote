@@ -43,6 +43,16 @@ demodulating receiver and [IRrecvDumpV3](https://github.com/crankyoldgit/IRremot
 Save the serial output including the raw timings. Android's ConsumerIrManager
 can transmit IR. Capturing an original remote requires receiver hardware.
 
+## Carrier finder
+
+Start with the AC off. Choose one of the three Magicool profiles and start
+the sweep. It sends the same power-on frame every two seconds at carriers
+from 36 to 42 kHz in 500 Hz steps, skipping values outside any Android-reported
+ranges. Tap **Stop** if the AC responds. Turn the AC off with its original
+remote before testing the candidate again. **Use for remote controls** applies
+the selected carrier to that profile for this session. The 168-bit profiles
+use a power toggle and retain their documented 38 kHz carrier.
+
 ## Timers
 
 Both 168-bit profiles provide set and cancel buttons for on/off clock timers.
