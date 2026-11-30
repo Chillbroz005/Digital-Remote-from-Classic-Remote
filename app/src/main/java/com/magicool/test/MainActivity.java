@@ -9,13 +9,14 @@ import org.json.JSONArray;
 
 public class MainActivity extends Activity {
     private ConsumerIrManager ir;
+    private WebView webView;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
         ir = (ConsumerIrManager) getSystemService(CONSUMER_IR_SERVICE);
 
-        WebView webView = new WebView(this);
+        webView = new WebView(this);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
         webView.getSettings().setBlockNetworkLoads(true);
@@ -27,6 +28,11 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @JavascriptInterface
+    public void setSweepActive(boolean active) {
+        runOnUiThread(() -> webView.setKeepScreenOn(active));
     }
 
     private boolean available() {

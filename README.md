@@ -45,13 +45,15 @@ can transmit IR. Capturing an original remote requires receiver hardware.
 
 ## Carrier finder
 
-Start with the AC off. Choose one of the three Magicool profiles and start
-the sweep. It sends the same power-on frame every two seconds at carriers
-from 36 to 42 kHz in 500 Hz steps, skipping values outside any Android-reported
-ranges. Tap **Stop** if the AC responds. Turn the AC off with its original
-remote before testing the candidate again. **Use for remote controls** applies
-the selected carrier to that profile for this session. The 168-bit profiles
-use a power toggle and retain their documented 38 kHz carrier.
+Start with the AC off. **Scan all profiles** tries all five built-in profiles,
+using frequencies from 36 to 42 kHz in 500 Hz steps within Android's reported
+ranges. At most 65 trials run, with one command every two seconds. The three
+Magicool profiles send Power On. The two 168-bit profiles send Power Toggle.
+You can also scan one selected profile.
+
+Tap **Stop** if the AC responds. Turn it off with its original remote before
+retrying the displayed profile and carrier. **Use for remote controls**
+applies the selected carrier to that profile for the current session.
 
 ## Timers
 

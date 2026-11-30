@@ -127,7 +127,7 @@ for (const [kind, action] of [['on', 'OnTimer'], ['off', 'OffTimer']]) {
 }
 
 for (const [id, profile] of Object.entries(profiles)) {
-  if (!profile.timer) $('sweepProfile').add(new Option(profile.label, id));
+  $('sweepProfile').add(new Option(profile.label, id));
 }
 $('sweepProfile').value = 'magicool2193';
 const ranges = JSON.parse(bridge?.carrierRanges?.() ?? 'null');
@@ -138,7 +138,7 @@ let sweepTimer = null;
 let sweeping = false;
 
 function setSweepControls() {
-  for (const id of ['startSweep', 'retryCarrier', 'useCarrier', 'sweepCarrier']) {
+  for (const id of ['startSweep', 'startFullSweep', 'retryCarrier', 'useCarrier', 'sweepCarrier']) {
     $(id).disabled = sweeping || !candidates.length;
   }
   $('sweepProfile').disabled = sweeping;
@@ -148,39 +148,54 @@ function setSweepControls() {
 function stopSweep(message) {
   clearTimeout(sweepTimer);
   sweepTimer = null;
+  if (sweeping) bridge?.setSweepActive?.(false);
   sweeping = false;
   setSweepControls();
   if (message) $('status').textContent = message;
 }
 
-$('startSweep').onclick = () => {
-  const id = $('sweepProfile').value;
-  const state = testState(profiles[id], 'On');
+function testPower(id, hz, label) {
+  const profile = profiles[id];
+  const action = profile.timer ? 'Power' : 'On';
+  return transmit(id, testState(profile, action), action, label, hz);
+}
+
+function startSweep(profileIds) {
+  const trials = profileIds.flatMap((id) => candidates.map((hz) => ({ id, hz })));
+  if (sweeping || !trials.length) return;
   let next = 0;
   sweeping = true;
   setSweepControls();
+  bridge?.setSweepActive?.(true);
 
   function sendNext() {
-    if (next === candidates.length) {
-      stopSweep('Sweep complete. Choose a frequency to retry if you saw a response.');
+    if (next === trials.length) {
+      stopSweep('Sweep complete. Choose a profile and frequency to retry.');
       return;
     }
-    const hz = candidates[next++];
+    const { id, hz } = trials[next++];
+    $('sweepProfile').value = id;
     $('sweepCarrier').value = String(hz);
-    if (!transmit(id, state, 'On', 'Carrier sweep', hz)) {
+    if (!testPower(id, hz, 'Carrier sweep')) {
       stopSweep();
       return;
     }
-    $('status').textContent = 'Sent ' + hz + ' Hz (' + next + '/' + candidates.length + '). Tap Stop if the AC responds.';
+    $('status').textContent = profiles[id].label + ' · ' + hz + ' Hz (' + next + '/' + trials.length
+      + '). Tap Stop if the AC responds.';
     sweepTimer = setTimeout(sendNext, 2000);
   }
 
   sendNext();
+}
+
+$('startSweep').onclick = () => startSweep([$('sweepProfile').value]);
+$('startFullSweep').onclick = () => startSweep(Object.keys(profiles));
+$('stopSweep').onclick = () => {
+  const label = profiles[$('sweepProfile').value].label;
+  stopSweep('Stopped after ' + label + ' at ' + $('sweepCarrier').value + ' Hz. Retry it to confirm.');
 };
-$('stopSweep').onclick = () => stopSweep('Stopped after ' + $('sweepCarrier').value + ' Hz. Retry it to confirm.');
 $('retryCarrier').onclick = () => {
-  const id = $('sweepProfile').value;
-  transmit(id, testState(profiles[id], 'On'), 'On', 'Carrier retry', Number($('sweepCarrier').value));
+  testPower($('sweepProfile').value, Number($('sweepCarrier').value), 'Carrier retry');
 };
 $('useCarrier').onclick = () => {
   const id = $('sweepProfile').value;
