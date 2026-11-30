@@ -1,0 +1,4 @@
+import * as lib from 'irtxrx';
+const status=document.getElementById('status');
+status.textContent=IR.available()?'IR emitter detected':'No Android IR emitter detected';
+try{const protocols=Array.isArray(lib.PROTOCOLS)?lib.PROTOCOLS:Object.values(lib.PROTOCOLS??{});for(const p of protocols.filter(p=>/whirlpool/i.test(p.protocol??p.name??''))){const section=document.createElement('section');const name=p.protocol??p.name;section.textContent=name;for(const power of [true,false]){const b=document.createElement('button');b.textContent=power?'ON — 24°C':'OFF / toggle';b.onclick=()=>{try{const timings=lib.encode(name,{power,powerToggle:true,temp:24,mode:'cool',fan:'auto'});status.textContent=IR.send(38000,JSON.stringify(Array.from(timings)));}catch(e){status.textContent=String(e);}};section.append(b);}document.body.append(section);}if(!document.querySelector('button'))status.textContent+='; no Whirlpool profiles exposed by library';}catch(e){status.textContent=String(e);}
