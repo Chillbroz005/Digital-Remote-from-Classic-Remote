@@ -24,6 +24,7 @@ captures provide pulse envelopes without a carrier measurement.
 | Profile | Header mark/space (µs) | Bit mark; one/zero space (µs) | Payload |
 | --- | --- | --- | --- |
 | Magicool | 3346/1350 | 580; 1064/320 | 14 bytes, WLP signature, byte sum modulo 256 |
+| Magicool, alternate timing | 3370/1365 | 580; 1003/250 | Same WLP frame, zero remote state bytes and final 600 µs mark |
 | Magicool2 | 8514/4240 | 550; 1650/540 | 15 bytes, 0x56 signature, nibble sum |
 | Whirlpool | 8950/4484 | 597; 1649/533 | 21 bytes in 6/8/7-byte sections, 7920 µs section spacing and two XOR checksums |
 
@@ -31,6 +32,16 @@ captures provide pulse envelopes without a carrier measurement.
 MarQ and Indian-market Kelvinator remotes. That makes those specific remotes
 candidates for the same profile. Brand-wide compatibility and compatibility
 with the target AC require a physical test or a matching capture.
+
+The alternate 112-bit profile uses the 38 kHz waveform reported working on
+another Magicool unit in [IRremoteESP8266 discussion #2193](https://github.com/crankyoldgit/IRremoteESP8266/discussions/2193).
+Its test buttons use the published 24 °C power frames.
+
+To identify your own remote, record raw captures from its Power On and Power
+Off buttons with an external IR receiver, for example an ESP32 with a 38 kHz
+demodulating receiver and [IRrecvDumpV3](https://github.com/crankyoldgit/IRremoteESP8266/tree/master/examples/IRrecvDumpV3).
+Save the serial output including the raw timings. Android's ConsumerIrManager
+can transmit IR. Capturing an original remote requires receiver hardware.
 
 ## Timers
 

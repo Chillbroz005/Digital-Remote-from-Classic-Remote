@@ -57,3 +57,14 @@ test('168-bit timer commands carry the phone clock and independent schedules', (
   assert.equal(cancel[15], 0x1d);
   assert.equal(cancel[2] & 4, 0);
 });
+
+test('alternate 112-bit test replays the published on/off bytes with the tuned pulse timings', () => {
+  const profile = profiles.magicool2193;
+  const on = makeFrame(profile, { ...settings, ...profile.testSettings.On }, 'On');
+  const off = makeFrame(profile, { ...settings, ...profile.testSettings.Off }, 'Off');
+  assert.equal(hex(on.raw), '574c500000242307380000000079');
+  assert.equal(hex(off.raw), '574c5000002023073d000000007a');
+  assert.deepEqual(on.pattern.slice(0, 10), [3370, 1365, 580, 1003, 580, 1003, 580, 1003, 580, 250]);
+  assert.equal(on.pattern.length, 227);
+  assert.equal(on.pattern.at(-1), 600);
+});

@@ -53,7 +53,10 @@ for (const [id, profile] of Object.entries(profiles)) {
   buttons.className = 'buttons';
   row.append(heading, buttons);
   const test = (action, label) => {
-    const state = { temp: 24, mode: 'Cool', fan: 'Auto', swing: Object.keys(profile.swings)[0] };
+    const state = {
+      temp: 24, mode: 'Cool', fan: 'Auto', swing: Object.keys(profile.swings)[0],
+      ...profile.testSettings?.[action],
+    };
     transmit(id, state, action, label);
   };
   if (profile.timer) {
@@ -118,3 +121,5 @@ for (const [kind, action] of [['on', 'OnTimer'], ['off', 'OffTimer']]) {
 
 $('hardware').textContent = bridge ? bridge.diagnostics() : 'Android IR bridge unavailable';
 render();
+
+$('status').textContent = 'Ready. Point the phone at the AC and try one test at a time.';

@@ -7,6 +7,25 @@ import {
   WhirlpoolAcMode as Mode168, WhirlpoolAcFan as Fan168, WhirlpoolAcModel, WhirlpoolAcCommand,
 } from 'irtxrx';
 
+const magicool = {
+  min: 16, max: 30,
+  modes: Mode112, fans: Fan112, swings: Swing112,
+  build: buildWhirlpoolMagicoolRaw, encode: encodeWhirlpoolMagicoolRaw,
+};
+
+// Timings reported working by the author of IRremoteESP8266 discussion #2193.
+// The author's published captures use zero in both remote state bytes.
+function encodeMagicool2193(raw) {
+  const pattern = [3370, 1365];
+  for (const byte of raw) {
+    for (let bit = 0; bit < 8; bit++) {
+      pattern.push(580, byte & (1 << bit) ? 1003 : 250);
+    }
+  }
+  pattern.push(600);
+  return pattern;
+}
+
 const standard = {
   modes: Mode168, fans: Fan168, swings: { Off: false, Full: true },
   timer: true, build: buildWhirlpoolAcRaw, encode: encodeWhirlpoolAcRaw,
@@ -14,9 +33,13 @@ const standard = {
 
 export const profiles = {
   magicool: {
-    label: 'Magicool · 112-bit', min: 16, max: 30,
-    modes: Mode112, fans: Fan112, swings: Swing112,
-    build: buildWhirlpoolMagicoolRaw, encode: encodeWhirlpoolMagicoolRaw,
+    ...magicool, label: 'Magicool · 112-bit',
+  },
+  magicool2193: {
+    ...magicool, label: 'Magicool · 112-bit · alternate timing',
+    build: (state) => buildWhirlpoolMagicoolRaw({ ...state, remoteState: 0 }),
+    encode: encodeMagicool2193,
+    testSettings: { On: { swing: 'Full' }, Off: { swing: 'Full', fan: 'High' } },
   },
   magicool2: {
     label: 'Magicool2 · 120-bit', min: 16, max: 30,
