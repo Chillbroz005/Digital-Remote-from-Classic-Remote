@@ -1,1 +1,84 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:18px sans-serif;padding:24px;background:#eff4fa;color:#182b40}button{display:block;width:100%;padding:16px;margin:10px 0;font-size:18px}section{margin:24px 0;font-weight:bold}</style></head><body><h2>Magicool IR Test</h2><p>Point phone at AC. Test one button at a time.</p><p id="status">Loading protocol library…</p><script src="remote.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magicool IR Remote</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0 auto; max-width: 42rem; padding: 1.25rem; font: 1rem/1.45 system-ui, sans-serif; background: #eef4f9; color: #142d40; }
+    section, details { background: white; border: 1px solid #c6d7e3; border-radius: 1rem; padding: 1rem; margin: 1rem 0; }
+    h1, h2, h3, p { margin: 0 0 .6rem; }
+    h2 { font-size: 1.2rem; }
+    h3 { font-size: 1rem; margin-top: .9rem; }
+    label { display: block; margin: .65rem 0; }
+    select, input, button { font: inherit; min-height: 48px; padding: .45rem .65rem; border: 1px solid #567789; border-radius: .5rem; }
+    select { display: block; width: 100%; margin-top: .25rem; background: white; color: inherit; }
+    button { background: #165673; color: white; }
+    button:disabled { opacity: .5; }
+    .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .buttons output { min-width: 5rem; text-align: center; font-weight: bold; }
+    small { display: block; margin-top: .35rem; }
+    #hardware, #status { overflow-wrap: anywhere; }
+    pre { margin-bottom: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Magicool IR Remote</h1>
+  <p id="hardware">Checking Android IR support…</p>
+  <p id="status" role="status">Point the phone at the AC and try one test at a time.</p>
+
+  <section>
+    <h2>Protocol tests</h2>
+    <p>Start with the AC off. Confirm a response before selecting a profile for everyday use.</p>
+    <div id="tests"></div>
+  </section>
+
+  <section>
+    <h2>Remote controls</h2>
+    <label>Protocol <select id="profile"></select></label>
+    <div id="setPower" class="buttons">
+      <button id="powerOn" type="button">Power on</button>
+      <button id="powerOff" type="button">Power off</button>
+    </div>
+    <button id="toggle" type="button" hidden>Toggle power</button>
+    <h3>Temperature</h3>
+    <div class="buttons">
+      <button id="minus" type="button" aria-label="Lower temperature">−</button>
+      <output id="temp" aria-live="polite"></output>
+      <button id="plus" type="button" aria-label="Raise temperature">+</button>
+    </div>
+    <label>Mode <select id="mode"></select></label>
+    <label>Fan <select id="fan"></select></label>
+    <label>Swing <select id="swing"></select></label>
+    <small>For Magicool profiles, adjusting settings sends a power-on state.</small>
+  </section>
+
+  <section>
+    <h2>Timers</h2>
+    <p id="timerUnavailable">Timer encoding is unavailable for Magicool 112-bit and 120-bit.</p>
+    <div id="timerControls" hidden>
+      <p>Schedules use local clock time and are sent directly to the AC. Point the phone at the AC when setting or cancelling a timer.</p>
+      <label>On time <input id="onTime" type="time" required></label>
+      <div class="buttons">
+        <button id="onSet" type="button">Set on timer</button>
+        <button id="onCancel" type="button">Cancel on timer</button>
+      </div>
+      <small id="onTimerState"></small>
+      <label>Off time <input id="offTime" type="time" required></label>
+      <div class="buttons">
+        <button id="offSet" type="button">Set off timer</button>
+        <button id="offCancel" type="button">Cancel off timer</button>
+      </div>
+      <small id="offTimerState"></small>
+    </div>
+  </section>
+
+  <details open>
+    <summary>Last IR frame</summary>
+    <pre id="frame">No transmission attempted.</pre>
+  </details>
+  <script src="remote.js"></script>
+</body>
+</html>
