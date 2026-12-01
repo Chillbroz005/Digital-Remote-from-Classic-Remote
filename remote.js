@@ -1,5 +1,7 @@
 import { profiles, carrierHz, makeFrame, sweepCarriers } from './protocols.js';
 
+import { candidatesForResearch, shapePattern, rawPattern } from './research.js';
+
 const $ = (id) => document.getElementById(id);
 const bridge = window.IR;
 const settings = Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [
@@ -61,6 +63,7 @@ for (const [id, profile] of Object.entries(profiles)) {
   buttons.className = 'buttons';
   row.append(heading, buttons);
   const test = (action, label) => {
+    stopResearch();
     stopSweep();
     transmit(id, testState(profile, action), action, label);
   };
@@ -97,6 +100,7 @@ function render(resetTimerInputs = false) {
 }
 
 function update(action, label, changes = {}) {
+  stopResearch();
   stopSweep();
   const id = currentId();
   const state = { ...settings[id], ...changes };
@@ -161,6 +165,7 @@ function testPower(id, hz, label) {
 }
 
 function startSweep(profileIds) {
+  stopResearch();
   const trials = profileIds.flatMap((id) => candidates.map((hz) => ({ id, hz })));
   if (sweeping || !trials.length) return;
   let next = 0;
@@ -195,6 +200,7 @@ $('stopSweep').onclick = () => {
   stopSweep('Stopped after ' + label + ' at ' + $('sweepCarrier').value + ' Hz. Retry it to confirm.');
 };
 $('retryCarrier').onclick = () => {
+  stopResearch();
   testPower($('sweepProfile').value, Number($('sweepCarrier').value), 'Carrier retry');
 };
 $('useCarrier').onclick = () => {
@@ -216,3 +222,63 @@ render();
 $('status').textContent = candidates.length
   ? 'Ready. Point the phone at the AC and try one test at a time.'
   : 'Carrier sweep unavailable. Check Android IR support and the reported carrier ranges.';
+
+const researchCandidates = candidatesForResearch();
+let researchTimer = null;
+let researchActive = false;
+researchCandidates.forEach((c,i)=>$('researchProfile').add(new Option(c.label,String(i))));
+function stopResearch(message) {
+  clearTimeout(researchTimer);
+  researchTimer=null;
+  if(researchActive) {
+    researchActive=false;
+    bridge?.setSweepActive?.(false);
+    $('researchStop').disabled=true;
+    $('researchScan').disabled=false;
+    $('researchSend').disabled=false;
+    $('researchRawSend').disabled=false;
+  }
+  if(message) $('researchResult').textContent=message;
+}
+function researchSend(pattern,label) {
+  try {
+    const hz=Number($('researchHz').value);
+    if(!Number.isInteger(hz)||hz<30000||hz>60000) throw Error('Choose a carrier from 30 to 60 kHz');
+    const shaped=shapePattern(pattern,Number($('researchRepeat').value),Number($('researchGap').value),Number($('researchScale').value));
+    const error=bridge?bridge.send(hz,JSON.stringify(shaped)):'Android IR bridge unavailable';
+    $('frame').textContent=[label,hz+' Hz · '+shaped.length+' durations',shaped.join(', ')].join('\n');
+    $('researchResult').textContent=error||label+' sent at '+hz+' Hz. Check AC response.';
+    return !error;
+  } catch(e) { $('researchResult').textContent=String(e); return false; }
+}
+$('researchSend').onclick=()=>{
+  stopSweep();
+  const c=researchCandidates[Number($('researchProfile').value)];
+  researchSend(c.pattern,c.label);
+};
+$('researchRawSend').onclick=()=>{
+  stopSweep();
+  try {researchSend(rawPattern($('researchRaw').value),'Imported raw waveform');}
+  catch(e){$('researchResult').textContent=String(e);}
+};
+$('researchScan').onclick=()=>{
+  if(researchActive)return;
+  stopSweep();
+  researchActive=true;
+  bridge?.setSweepActive?.(true);
+  $('researchStop').disabled=false;
+  $('researchScan').disabled=true;
+  $('researchSend').disabled=true;
+  $('researchRawSend').disabled=true;
+  let i=0;
+  function next(){
+    if(i>=researchCandidates.length){stopResearch('Research scan complete.');return;}
+    const c=researchCandidates[i];
+    $('researchProfile').value=String(i++);
+    if(!researchSend(c.pattern,c.label)){stopResearch();return;}
+    researchTimer=setTimeout(next,5000);
+  }
+  next();
+};
+$('researchStop').onclick=()=>stopResearch('Stopped. Retry the selected candidate to confirm.');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopResearch('Research scan stopped in background.');});

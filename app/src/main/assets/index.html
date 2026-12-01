@@ -46,6 +46,27 @@
   </section>
 
   <section>
+    <h2>Research tests · AC-210 candidates</h2>
+    <p>Try independent published encoder and captured waveforms. None is verified for your exact indoor unit. Stop when the AC responds; avoid rapid power cycling.</p>
+    <label>Candidate <select id="researchProfile"></select></label>
+    <label>Carrier (Hz) <input id="researchHz" type="number" min="30000" max="60000" step="100" value="38000"></label>
+    <label>Frames <select id="researchRepeat"><option>1</option><option>2</option><option>3</option></select></label>
+    <label>Extra frame gap <select id="researchGap"><option value="40000">40 ms</option><option value="20000">20 ms</option><option value="80000">80 ms</option></select></label>
+    <label>Timing scale <select id="researchScale"><option value="100">100%</option><option value="90">90%</option><option value="110">110%</option></select></label>
+    <div class="buttons">
+      <button id="researchSend" type="button">Test candidate</button>
+      <button id="researchScan" type="button">Scan candidates</button>
+      <button id="researchStop" type="button" disabled>Stop research scan</button>
+    </div>
+    <small>Scan uses the selected carrier, repeat and scale; one candidate every 5 seconds. Turn off with your original remote before retrying.</small>
+    <label>Raw microsecond timings (comma or space separated)
+      <textarea id="researchRaw" rows="4" style="width:100%" placeholder="3370, 1365, 580, ..."></textarea>
+    </label>
+    <button id="researchRawSend" type="button">Replay raw timings</button>
+    <p id="researchResult" aria-live="polite"></p>
+  </section>
+
+  <section>
     <h2>Protocol tests</h2>
     <p>Start with the AC off. Confirm a response before selecting a profile for everyday use.</p>
     <div id="tests"></div>

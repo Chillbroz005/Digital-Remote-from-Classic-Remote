@@ -68,3 +68,9 @@ timer commands.
 Run `npm ci`, `npm test`, and `npm run build`, then `gradle assembleDebug`
 with Gradle 8.9, Java 17, and Android SDK 35. GitHub Actions runs the same
 sequence and uploads the debug-signed APK.
+
+## Research tests (AC-210 visual match)
+
+The separate research panel tries ten 112-bit candidate state/display combinations from [issue #2204](https://github.com/crankyoldgit/IRremoteESP8266/issues/2204) and three independently recorded SmartIR Cool 24°C samples (1540, 1541, 1542). The independent encoder uses MSB-first wire bytes; it may produce the same waveform as the existing normalized encoder for matching settings. None is confirmed for IDU 42294. The SmartIR source models differ from this AC and their carrier is not recorded; use 38 kHz as a candidate. Source: https://github.com/smartHomeHub/SmartIR/tree/master/codes/climate (MIT notice in SMARTIR-LICENSE.txt). Only selected power/cooling samples are included, not a full control database.
+
+Try the default single-frame scan first, then selected repeats (1–3), gaps (20/40/80 ms), timing scales (90/100/110%), and supported carriers within 30–60 kHz. The scan uses one trial every five seconds and stops in the background. Stop on any AC response and restore state using the original remote before retrying. Do not repeatedly power-cycle the compressor. Raw replay accepts alternating mark/space durations in microseconds, starting with a mark; the final idle space is discarded. The exact protocol and carrier require a hardware capture if these candidates fail.

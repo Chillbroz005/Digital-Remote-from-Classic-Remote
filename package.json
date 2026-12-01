@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"build":"esbuild remote.js --bundle --format=iife --outfile=app/src/main/assets/remote.js","test":"node --test protocols.test.js"},"dependencies":{"irtxrx":"0.22.0"},"devDependencies":{"esbuild":"^0.25.0"},"name":"magicool-ir-remote"}
+{"private":true,"type":"module","scripts":{"build":"esbuild remote.js --bundle --format=iife --outfile=app/src/main/assets/remote.js","test":"node --test protocols.test.js research.test.js"},"dependencies":{"irtxrx":"0.22.0"},"devDependencies":{"esbuild":"^0.25.0"},"name":"magicool-ir-remote"}
